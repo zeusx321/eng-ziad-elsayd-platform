@@ -64,8 +64,8 @@ export default function RegisterPage() {
       return;
     }
 
-    if (formData.password.length < 6) {
-      setError("كلمة المرور يجب أن تتكون من 6 أحرف على الأقل");
+    if (formData.password.length < 8) {
+      setError("كلمة المرور يجب أن تتكون من 8 أحرف على الأقل");
       return;
     }
 

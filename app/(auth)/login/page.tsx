@@ -61,8 +61,18 @@ export default function LoginPage() {
         return;
       }
 
-      // النجاح: الانتقال للوحة التحكم وإبقاء حالة التحميل حتى تحميل الصفحة
-      router.push("/dashboard");
+      // النجاح: الانتقال للرابط المطلوب أو لوحة التحكم
+      const urlParams =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search)
+          : null;
+      const returnUrl = urlParams?.get("returnUrl") || urlParams?.get("next");
+      const destination =
+        returnUrl && returnUrl.startsWith("/") && !returnUrl.startsWith("//")
+          ? returnUrl
+          : "/dashboard";
+
+      router.push(destination);
       router.refresh();
     } catch (err: unknown) {
       setError(
