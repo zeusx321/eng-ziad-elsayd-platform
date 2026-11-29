@@ -1,6 +1,5 @@
 import React from "react";
 import { createClient } from "@/lib/supabase/server";
-import { fallbackCourses } from "@/constants";
 import { Course } from "@/types";
 import Navbar from "@/components/shared/Navbar";
 import Footer from "@/components/shared/Footer";
@@ -14,21 +13,21 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function CoursesPage() {
-  let courses: Course[] = fallbackCourses as Course[];
+  let courses: Course[] = [];
   let fetchError: string | null = null;
 
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("courses")
-      .select("id, title, slug, description, subject, grade, track, price, thumbnail_url")
+      .select("id, title, slug, grade, track, price, thumbnail_url")
       .eq("is_published", true)
       .order("created_at", { ascending: false });
 
     if (error) {
       console.warn("[CoursesPage] Supabase error:", error.message);
       fetchError = error.message;
-    } else if (data && data.length > 0) {
+    } else if (data) {
       courses = data as Course[];
     }
   } catch (err: unknown) {

@@ -60,6 +60,7 @@ export default function Navbar() {
         <div className="relative z-10 flex items-center gap-2 sm:gap-2.5">
           <Link
             href="/login"
+            prefetch={false}
             className="w-[100px] sm:w-[119px] h-[40px] sm:h-[46px] rounded-full flex items-center justify-center text-xs sm:text-sm font-medium text-white bg-transparent hover:bg-white/10 border border-white/30 hover:border-white/50 backdrop-blur-md transition-all duration-200 active:scale-95 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]"
           >
             تسجيل دخول
@@ -67,6 +68,7 @@ export default function Navbar() {
 
           <Link
             href="/register"
+            prefetch={false}
             className="relative overflow-hidden w-[100px] sm:w-[119px] h-[38px] sm:h-[44px] rounded-full flex items-center justify-center text-xs sm:text-sm font-semibold text-white bg-primary hover:bg-primary/90 transition-all duration-200 active:scale-95 shadow-[0_4px_20px_rgba(0,229,153,0.35)] hover:shadow-[0_4px_25px_rgba(0,229,153,0.5)] group"
           >
             <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-[150%] group-hover:translate-x-[150%] transition-transform duration-700 pointer-events-none" />

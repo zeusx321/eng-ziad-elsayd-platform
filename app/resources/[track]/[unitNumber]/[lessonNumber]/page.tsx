@@ -19,6 +19,11 @@ import Footer from "@/components/shared/Footer";
 import LessonVideoPlayer from "@/components/resources/LessonVideoPlayer";
 import LessonMaterialsAccordion from "@/components/resources/LessonMaterialsAccordion";
 import CourseUpsellBanner from "@/components/resources/CourseUpsellBanner";
+import { checkStudentSectionAccess } from "@/lib/student/access";
+import {
+  getPublicFreeLessonPreview,
+  getStudentLessonContent,
+} from "@/lib/student/lesson-content";
 
 interface LessonResourcePageProps {
   params: Promise<{
@@ -181,8 +186,9 @@ export default async function LessonResourcePage({
   const { data: lessonData, error: lessonError } = await supabase
     .from("lessons")
     .select(
-      "id, plan_id, section_id, title, description, lesson_number, is_published"
+      "id, course_id, section_id, title, description, lesson_number, is_published"
     )
+    .eq("course_id", course.id)
     .eq("section_id", section.id)
     .eq("lesson_number", lessonNum)
     .eq("is_published", true)
@@ -194,30 +200,53 @@ export default async function LessonResourcePage({
 
   const lesson = lessonData as LessonKitResource;
 
-  // 4. Check user authentication
+  // 4. Check user authentication and server-side subscription access
   const {
     data: { user },
   } = await supabase.auth.getUser();
   const isAuthenticated = Boolean(user);
 
-  // For free units, or if user is authenticated, attempt to fetch video URLs securely on server
+  let hasAccess = false;
+  if (user) {
+    const accessCheck = await checkStudentSectionAccess(
+      supabase,
+      user.id,
+      section.id
+    );
+    hasAccess = accessCheck.hasAccess;
+  }
+
+  // Fetch video URLs via the secure resolver:
+  // - Authenticated/entitled users use getStudentLessonContent (with pre-migration fallback only when hasAccess)
+  // - Anonymous free-unit visitors on /resources use getPublicFreeLessonPreview (strictly is_free = true)
   let explanationVideoUrl: string | null = null;
   let solutionVideoUrl: string | null = null;
 
-  if (isFreeUnit) {
+  if (hasAccess) {
     try {
-      const { data: secureLesson } = await supabase
-        .from("lessons")
-        .select("video_url, solution_url")
-        .eq("id", lesson.id)
-        .maybeSingle();
-
-      if (secureLesson) {
-        explanationVideoUrl = secureLesson.video_url || null;
-        solutionVideoUrl = secureLesson.solution_url || null;
-      }
+      const lessonContent = await getStudentLessonContent(supabase, lesson.id, {
+        allowLegacyFallback: true,
+      });
+      explanationVideoUrl = lessonContent.explanationVideo.isAvailable
+        ? lessonContent.explanationVideo.videoUrl
+        : null;
+      solutionVideoUrl = lessonContent.solutionVideo.isAvailable
+        ? lessonContent.solutionVideo.videoUrl
+        : null;
     } catch {
-      // Handled gracefully if column-level security restricts anon access
+      // Handled gracefully if access is restricted
+    }
+  } else if (isFreeUnit) {
+    try {
+      const preview = await getPublicFreeLessonPreview(
+        supabase,
+        lesson.id,
+        isFreeUnit
+      );
+      explanationVideoUrl = preview.explanationVideoUrl;
+      solutionVideoUrl = preview.solutionVideoUrl;
+    } catch {
+      // Handled gracefully if access is restricted
     }
   }
 
@@ -288,7 +317,7 @@ export default async function LessonResourcePage({
                     <span>
                       {isArabic
                         ? `حقيبة الدرس التعليمية • الدرس ${lessonNum}`
-                        : `Codexa Lesson Kit • Lesson ${lessonNum}`}
+                        : `Lesson Kit • Lesson ${lessonNum}`}
                     </span>
                   </div>
                   <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-snug">
@@ -318,6 +347,11 @@ export default async function LessonResourcePage({
                     <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       {isArabic ? "وحدة مجانية مفتوحة" : "Free Open Unit"}
+                    </span>
+                  ) : hasAccess ? (
+                    <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      {isArabic ? "متاح باشتراكك" : "Unlocked by Subscription"}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
@@ -350,7 +384,7 @@ export default async function LessonResourcePage({
                   }
                   videoUrl={explanationVideoUrl}
                   isFreeUnit={isFreeUnit}
-                  hasAccess={isFreeUnit}
+                  hasAccess={hasAccess}
                   isArabic={isArabic}
                   courseSlug={course.slug}
                 />
@@ -399,7 +433,7 @@ export default async function LessonResourcePage({
                   }
                   videoUrl={solutionVideoUrl}
                   isFreeUnit={isFreeUnit}
-                  hasAccess={isFreeUnit}
+                  hasAccess={hasAccess}
                   isArabic={isArabic}
                   courseSlug={course.slug}
                 />
@@ -428,7 +462,7 @@ export default async function LessonResourcePage({
                   isArabic={isArabic}
                   courseSlug={course.slug}
                   isFreeUnit={isFreeUnit}
-                  hasAccess={isFreeUnit}
+                  hasAccess={hasAccess}
                   isAuthenticated={isAuthenticated}
                   returnUrl={currentPath}
                 />

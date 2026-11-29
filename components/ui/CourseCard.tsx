@@ -23,21 +23,20 @@ export default function CourseCard({
   const gradeText =
     (gradeLabels as Record<string, string>)[course.grade] ||
     course.grade ||
-    "2 ثانوي";
+    "";
   const trackText =
     (trackLabels as Record<string, string>)[course.track] ||
     course.track ||
-    "عام عربي";
+    "";
   const priceText =
     typeof course.price === "number"
       ? course.price.toLocaleString("ar-EG")
       : course.price;
-  const lessons = course.lessons_count || (idx === 2 ? 44 : 12);
+  const hasLessonsCount =
+    typeof course.lessons_count === "number" && course.lessons_count > 0;
 
   // Extract clean main title (e.g. "كورس الشهر الأول" without trailing hyphen details)
-  const displayTitle = course.title
-    ? course.title.split("-")[0].trim()
-    : "كورس الشهر الأول";
+  const displayTitle = course.title?.split("-")[0].trim() || course.title || "";
 
   return (
     <motion.article
@@ -70,14 +69,20 @@ export default function CourseCard({
         {/* Top Badges */}
         <div className="absolute top-3.5 right-3.5 left-3.5 flex items-center justify-between z-20 pointer-events-none">
           {/* Track Badge (Top Right) */}
-          <span className="rounded-full px-4 sm:px-4 py-2 text-xs sm:text-sm font-semibold bg-[#111727]/80 text-white border border-white/15 backdrop-blur-md">
-            {trackText}
-          </span>
+          {trackText ? (
+            <span className="rounded-full px-4 sm:px-4 py-2 text-xs sm:text-sm font-semibold bg-[#111727]/80 text-white border border-white/15 backdrop-blur-md">
+              {trackText}
+            </span>
+          ) : (
+            <span />
+          )}
 
           {/* Grade Badge (Top Left) */}
-          <span className="rounded-full px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold bg-primary text-background shadow-md">
-            {gradeText}
-          </span>
+          {gradeText && (
+            <span className="rounded-full px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold bg-primary text-background shadow-md">
+              {gradeText}
+            </span>
+          )}
         </div>
       </div>
 
@@ -95,16 +100,18 @@ export default function CourseCard({
             </span>
 
             {/* Lessons Count Info */}
-            <div className="flex items-center gap-1.5 text-white/70 text-xs sm:text-sm">
-              <span>{lessons} حصة</span>
-              <Image
-                src="/images/clock.png"
-                alt="مدة الحصص"
-                width={16}
-                height={16}
-                className="opacity-75"
-              />
-            </div>
+            {hasLessonsCount && (
+              <div className="flex items-center gap-1.5 text-white/70 text-xs sm:text-sm">
+                <span>{course.lessons_count} حصة</span>
+                <Image
+                  src="/images/clock.png"
+                  alt="مدة الحصص"
+                  width={16}
+                  height={16}
+                  className="opacity-75"
+                />
+              </div>
+            )}
           </div>
         </div>
 

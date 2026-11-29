@@ -1,0 +1,36 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "./.tmp-tests",
+    "rootDir": ".",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "target": "ES2020",
+    "incremental": false
+  },
+  "include": [
+    "tests/**/*.ts",
+    "tests/**/*.tsx",
+    "lib/auth/redirects.ts",
+    "lib/courses/plan-utils.ts",
+    "lib/lessons/validation.ts",
+    "lib/resources/youtube.ts",
+    "lib/student/access.ts",
+    "lib/student/dashboard-data.ts",
+    "lib/student/streak.ts",
+    "lib/student/lesson-completion.ts",
+    "lib/student/learning-time.ts",
+    "lib/student/learning-tracker-core.ts",
+    "hooks/useActiveLearningTracker.ts",
+    "lib/actions/student-progress.ts",
+    "components/course-details/EnrollmentCard.tsx",
+    "components/course-details/CourseCurriculum.tsx",
+    "components/dashboard/LessonCompletionButton.tsx",
+    "components/dashboard/UnitDashboardView.tsx",
+    "components/resources/LessonVideoPlayer.tsx",
+    "constants/index.js",
+    "types/index.ts"
+  ],
+  "exclude": ["node_modules", ".next"]
+}

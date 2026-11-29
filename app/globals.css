@@ -15,8 +15,8 @@
   --color-white: #F0FDF4;
   --color-primary: #2ECE95;
   --color-card: #111727;
-  --font-sans: "IBM Plex Sans Arabic", var(--font-geist-sans), sans-serif;
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 body {

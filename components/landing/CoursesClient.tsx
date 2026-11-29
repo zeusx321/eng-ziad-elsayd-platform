@@ -34,54 +34,8 @@ const trackLabels: Record<string, string> = {
   languages: "لغات",
 };
 
-// Fallback demo courses matching the user's screenshot if Supabase array is empty or during preview
-const fallbackCourses: Course[] = [
-  {
-    id: "demo-1",
-    title: "كورس الشهر الأول",
-    slug: "first-month-course-general",
-    description: "شرح شامل ومبسط للمنهج مع تدريبات واختبارات تفاعلية.",
-    grade: "grade_2",
-    track: "general",
-    price: 160,
-    thumbnail_url: null,
-    lessons_count: 12,
-  },
-  {
-    id: "demo-2",
-    title: "كورس الشهر الأول",
-    slug: "first-month-course-languages",
-    description: "شرح شامل ومبسط للمنهج باللغات مع تدريبات تفاعلية.",
-    grade: "grade_2",
-    track: "languages",
-    price: 160,
-    thumbnail_url: null,
-    lessons_count: 12,
-  },
-  {
-    id: "demo-3",
-    title: "الكورس الشامل",
-    slug: "comprehensive-course",
-    description: "تطبيق عملي ومشاريع متكاملة للتمكن من المادة بثقة.",
-    grade: "grade_2",
-    track: "general",
-    price: 370,
-    thumbnail_url: null,
-    lessons_count: 44,
-  },
-];
-
 export default function CoursesClient({ courses, error }: CoursesClientProps) {
-  const displayCourses = courses && courses.length > 0 ? courses : fallbackCourses;
-
-  const headerVariants = {
-    hidden: { opacity: 0, y: -30 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.7, ease: "easeOut" },
-    },
-  };
+  const displayCourses = courses ?? [];
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -137,14 +91,22 @@ export default function CoursesClient({ courses, error }: CoursesClientProps) {
           </p>
         </motion.div>
 
-        {/* Error message fallback */}
+        {/* Error message */}
         {error && (
           <div className="max-w-md mx-auto mb-10 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 text-center text-sm">
-            حصلت مشكلة أثناء تحميل الكورسات. جاري عرض المعاينة الحالية.
+            تعذر تحميل الكورسات. حاول مرة أخرى.
+          </div>
+        )}
+
+        {/* Empty state */}
+        {!error && displayCourses.length === 0 && (
+          <div className="max-w-md mx-auto py-12 px-6 rounded-3xl bg-[#111727]/60 border border-white/10 text-center text-white/80 text-base">
+            لا توجد كورسات متاحة حاليًا.
           </div>
         )}
 
         {/* Courses Grid */}
+        {!error && displayCourses.length > 0 && (
         <motion.div
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch"
           initial="hidden"
@@ -153,10 +115,10 @@ export default function CoursesClient({ courses, error }: CoursesClientProps) {
           variants={containerVariants}
         >
           {displayCourses.map((course, idx) => {
-            const gradeText = gradeLabels[course.grade] || course.grade || "2 ثانوي";
-            const trackText = trackLabels[course.track] || course.track || "عام عربي";
+            const gradeText = gradeLabels[course.grade] || course.grade || "";
+            const trackText = trackLabels[course.track] || course.track || "";
             const priceText = typeof course.price === "number" ? course.price.toLocaleString("ar-EG") : course.price;
-            const lessons = course.lessons_count || (idx === 2 ? 44 : 12);
+            const hasLessonsCount = typeof course.lessons_count === "number" && course.lessons_count > 0;
 
             return (
               <motion.article
@@ -222,16 +184,18 @@ export default function CoursesClient({ courses, error }: CoursesClientProps) {
                       </span>
 
                       {/* Lessons Count Info */}
-                      <div className="flex items-center gap-1.5 text-white/70 text-xs sm:text-sm">
-                        <span>{lessons} حصة</span>
-                        <Image
-                          src="/images/clock.png"
-                          alt="مدة الحصص"
-                          width={16}
-                          height={16}
-                          className="opacity-75"
-                        />
-                      </div>
+                      {hasLessonsCount && (
+                        <div className="flex items-center gap-1.5 text-white/70 text-xs sm:text-sm">
+                          <span>{course.lessons_count} حصة</span>
+                          <Image
+                            src="/images/clock.png"
+                            alt="مدة الحصص"
+                            width={16}
+                            height={16}
+                            className="opacity-75"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -247,6 +211,7 @@ export default function CoursesClient({ courses, error }: CoursesClientProps) {
             );
           })}
         </motion.div>
+        )}
 
         {/* Global Action Button */}
         <motion.div

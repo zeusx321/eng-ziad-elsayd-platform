@@ -1,42 +1,48 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
+import { AlertCircle, BookOpen, Loader2, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import CourseCard from "@/components/ui/CourseCard";
 import { Course } from "@/types";
-import { fallbackCourses } from "@/constants";
+
+type FetchStatus = "loading" | "success" | "error";
 
 export default function CoursesSection() {
-  const [courses, setCourses] = useState<Course[]>(fallbackCourses);
-  const [error, setError] = useState<string | null>(null);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [status, setStatus] = useState<FetchStatus>("loading");
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
+
     async function fetchCourses() {
+      setStatus("loading");
       try {
         const supabase = createClient();
         const { data, error } = await supabase
           .from("courses")
-          .select("id, title, slug, description, subject, grade, track, price, thumbnail_url")
+          .select("id, title, slug, grade, track, price, thumbnail_url")
           .eq("is_published", true)
           .order("created_at", { ascending: false });
 
         if (!isMounted) return;
 
         if (error) {
-          console.warn("Supabase fetch notice:", error.message);
-        } else if (data && data.length > 0) {
-          setCourses(data as Course[]);
-        } else {
-          setCourses(fallbackCourses);
+          setCourses([]);
+          setStatus("error");
+          return;
         }
-      } catch (err: unknown) {
-        if (isMounted) {
-          console.warn("Supabase fetch exception:", err);
-        }
+
+        setCourses((data as Course[]) ?? []);
+        setStatus("success");
+      } catch {
+        if (!isMounted) return;
+        setCourses([]);
+        setStatus("error");
       }
     }
 
@@ -44,27 +50,11 @@ export default function CoursesSection() {
     return () => {
       isMounted = false;
     };
+  }, [retryCount]);
+
+  const handleRetry = useCallback(() => {
+    setRetryCount((prev) => prev + 1);
   }, []);
-
-  const headerVariants = {
-    hidden: { opacity: 0, y: -30 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.7, ease: "easeOut" },
-    },
-  };
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.15,
-        delayChildren: 0.2,
-      },
-    },
-  };
 
   return (
     <section
@@ -100,21 +90,63 @@ export default function CoursesSection() {
           </p>
         </motion.div>
 
-        {/* Error message fallback */}
-        {error && (
-          <div className="max-w-md mx-auto mb-10 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 text-center text-sm">
-            حصلت مشكلة أثناء تحميل الكورسات. جاري عرض المعاينة الحالية.
+        {/* Loading State */}
+        {status === "loading" && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-col items-center justify-center gap-4 py-16 px-6 rounded-3xl bg-[#111727]/60 border border-white/10 text-center"
+          >
+            <Loader2 className="w-8 h-8 text-[#2ECE95] animate-spin" aria-hidden="true" />
+            <p className="text-white/80 text-base sm:text-lg font-medium">
+              جاري تحميل الكورسات...
+            </p>
+          </div>
+        )}
+
+        {/* Error State */}
+        {status === "error" && (
+          <div
+            role="alert"
+            className="max-w-lg mx-auto py-10 px-6 rounded-3xl bg-[#111727]/80 border border-red-500/25 text-center flex flex-col items-center gap-4"
+          >
+            <div className="w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/25 flex items-center justify-center text-red-400">
+              <AlertCircle className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <p className="text-red-300 text-sm sm:text-base font-medium">
+              تعذر تحميل الكورسات. حاول مرة أخرى.
+            </p>
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#2ECE95] hover:bg-[#2ECE95]/90 text-[#0B101B] font-bold text-sm transition-all duration-200 cursor-pointer active:scale-95"
+            >
+              <RefreshCw className="w-4 h-4" aria-hidden="true" />
+              <span>إعادة المحاولة</span>
+            </button>
+          </div>
+        )}
+
+        {/* Empty State */}
+        {status === "success" && courses.length === 0 && (
+          <div className="max-w-lg mx-auto py-12 px-6 rounded-3xl bg-[#111727]/60 border border-white/10 text-center flex flex-col items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-[#2ECE95]">
+              <BookOpen className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <p className="text-white/80 text-base sm:text-lg font-medium">
+              لا توجد كورسات متاحة حاليًا.
+            </p>
           </div>
         )}
 
         {/* Courses Grid */}
-        <div
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch"
-        >
-          {courses.map((course, idx) => (
-            <CourseCard key={course.id || idx} course={course} idx={idx} />
-          ))}
-        </div>
+        {status === "success" && courses.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
+            {courses.map((course, idx) => (
+              <CourseCard key={course.id} course={course} idx={idx} />
+            ))}
+          </div>
+        )}
 
         {/* Global Action Button */}
         <motion.div

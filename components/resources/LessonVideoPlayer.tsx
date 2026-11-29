@@ -1,9 +1,54 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { Play, Lock, Clock, ExternalLink } from "lucide-react";
 import { extractYouTubeId } from "@/lib/resources/youtube";
+import { useActiveLearningTracker } from "@/hooks/useActiveLearningTracker";
+
+interface YTPlayerInstance {
+  destroy?: () => void;
+}
+
+interface YTWindow extends Window {
+  YT?: {
+    Player?: new (
+      elementId: string,
+      options: {
+        events?: {
+          onStateChange?: (event: { data: number }) => void;
+        };
+      }
+    ) => YTPlayerInstance;
+  };
+  onYouTubeIframeAPIReady?: () => void;
+}
+
+let ytApiPromise: Promise<void> | null = null;
+
+function loadYouTubeIframeApi(): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  const win = window as YTWindow;
+  if (win.YT?.Player) return Promise.resolve();
+  if (ytApiPromise) return ytApiPromise;
+
+  ytApiPromise = new Promise<void>((resolve) => {
+    const prevReady = win.onYouTubeIframeAPIReady;
+    win.onYouTubeIframeAPIReady = () => {
+      prevReady?.();
+      resolve();
+    };
+
+    if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+      const script = document.createElement("script");
+      script.src = "https://www.youtube.com/iframe_api";
+      script.async = true;
+      document.head.appendChild(script);
+    }
+  });
+
+  return ytApiPromise;
+}
 
 interface LessonVideoPlayerProps {
   title: string;
@@ -13,6 +58,11 @@ interface LessonVideoPlayerProps {
   hasAccess: boolean;
   isArabic: boolean;
   courseSlug: string;
+  courseId?: string;
+  sectionId?: string;
+  lessonId?: string;
+  activityType?: "explanation_video" | "solution_video";
+  trackTime?: boolean;
 }
 
 export default function LessonVideoPlayer({
@@ -23,9 +73,60 @@ export default function LessonVideoPlayer({
   hasAccess,
   isArabic,
   courseSlug,
+  courseId,
+  sectionId,
+  lessonId,
+  activityType = "explanation_video",
+  trackTime = false,
 }: LessonVideoPlayerProps) {
   const isAccessible = isFreeUnit || hasAccess;
   const youtubeId = isAccessible ? extractYouTubeId(videoUrl) : null;
+  const reactId = useId();
+  const iframeId = `yt-player-${reactId.replace(/:/g, "")}`;
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  const shouldTrack = Boolean(
+    trackTime && isAccessible && youtubeId && courseId && sectionId && lessonId
+  );
+
+  useEffect(() => {
+    if (!shouldTrack || !youtubeId) {
+      return;
+    }
+
+    let cancelled = false;
+    let player: YTPlayerInstance | null = null;
+
+    void loadYouTubeIframeApi().then(() => {
+      if (cancelled) return;
+      const win = window as YTWindow;
+      if (!win.YT?.Player) return;
+
+      player = new win.YT.Player(iframeId, {
+        events: {
+          onStateChange: (event: { data: number }) => {
+            // YouTube PlayerState.PLAYING === 1
+            setIsPlaying(event.data === 1);
+          },
+        },
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      setIsPlaying(false);
+      player?.destroy?.();
+    };
+  }, [shouldTrack, youtubeId, iframeId]);
+
+  useActiveLearningTracker({
+    enabled: shouldTrack,
+    courseId,
+    sectionId,
+    lessonId,
+    activityType,
+    isActive: isPlaying,
+  });
 
   return (
     <section className="bg-[#111727] rounded-xl border border-white/10 p-4 sm:p-5 shadow-lg overflow-hidden relative">
@@ -97,7 +198,10 @@ export default function LessonVideoPlayer({
         ) : youtubeId ? (
           /* Embedded YouTube Video */
           <iframe
-            src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0`}
+            id={shouldTrack ? iframeId : undefined}
+            src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0${
+              shouldTrack ? "&enablejsapi=1" : ""
+            }`}
             title={title}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen

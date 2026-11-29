@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence, Variants } from "framer-motion";
 import { Course } from "@/types";
 import { gradeLabels, trackLabels } from "@/constants";
@@ -92,6 +93,7 @@ interface Props {
 }
 
 export default function CoursesPageClient({ initialCourses, fetchError }: Props) {
+  const router = useRouter();
   const [filters, setFilters] = useState<Filters>({ grades: [], tracks: [], durations: [] });
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -179,9 +181,18 @@ export default function CoursesPageClient({ initialCourses, fetchError }: Props)
 
       {fetchError && (
         <div className="relative z-10 max-w-3xl mx-auto px-5 mb-8">
-          <div className="flex items-center gap-3 p-4 rounded-2xl bg-red-500/10 border border-red-500/25 text-red-400 text-sm">
-            <span className="text-lg">⚠️</span>
-            <span>حصلت مشكلة أثناء تحميل الكورسات من الخادم. جاري عرض الكورسات المتاحة.</span>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-2xl bg-red-500/10 border border-red-500/25 text-red-400 text-sm">
+            <div className="flex items-center gap-3">
+              <span className="text-lg">⚠️</span>
+              <span>تعذر تحميل الكورسات. حاول مرة أخرى.</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => router.refresh()}
+              className="px-4 py-1.5 rounded-full bg-primary text-[#0B101B] font-bold text-xs hover:bg-primary/90 transition-colors cursor-pointer"
+            >
+              إعادة المحاولة
+            </button>
           </div>
         </div>
       )}
@@ -217,7 +228,12 @@ export default function CoursesPageClient({ initialCourses, fetchError }: Props)
 
           <div className="flex-1 min-w-0">
             <AnimatePresence mode="wait">
-              {filtered.length === 0 ? (
+              {!fetchError && initialCourses.length === 0 ? (
+                <motion.div key="no-courses" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }} className="flex flex-col items-center justify-center py-24 text-center gap-4">
+                  <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center text-4xl">📚</div>
+                  <h3 className="text-xl font-bold text-white">لا توجد كورسات متاحة حاليًا.</h3>
+                </motion.div>
+              ) : filtered.length === 0 && !fetchError ? (
                 <motion.div key="empty" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }} className="flex flex-col items-center justify-center py-24 text-center gap-5">
                   <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center text-4xl">🔍</div>
                   <div className="flex flex-col gap-2">

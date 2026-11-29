@@ -29,7 +29,7 @@ export default function ResourcesNavbar({
             <div className="relative w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center">
               <Image
                 src="/images/logo.png"
-                alt="Codexa Logo"
+                alt="Eng. Ziad Elsayd Logo"
                 width={36}
                 height={36}
                 priority
