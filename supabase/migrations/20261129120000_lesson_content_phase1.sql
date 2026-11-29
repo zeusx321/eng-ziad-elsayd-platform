@@ -852,4 +852,4 @@ CREATE POLICY "Admins can delete lesson activity rules"
 ON public.lesson_activity_rules FOR DELETE TO authenticated
 USING (public.is_admin());
 
-ROLLBACK;
+COMMIT;

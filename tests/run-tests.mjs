@@ -47,6 +47,7 @@ Module._resolveFilename = function (request, parent, isMain, options) {
     path.join(outDir, "tests", "learning-time.test.js"),
     path.join(outDir, "tests", "learning-time-integration.test.js"),
     path.join(outDir, "tests", "lesson-content-security.test.js"),
+    path.join(outDir, "tests", "lesson-progress-security.test.js"),
   ];
 
   execFileSync(
